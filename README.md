@@ -73,3 +73,9 @@ No network access. No data leaves your machine.
 Chrome 120+, Microsoft Edge 120+, and Firefox 140+ (Manifest V3).
 
 `build.ps1` produces both a Chrome/Edge `.zip` package and a Firefox `.xpi` package from the same source. Chrome and Edge can load the `.zip` via their extensions page; Firefox can load the `.xpi` temporarily from `about:debugging#/runtime/this-firefox`.
+
+---
+
+## Development
+
+This app is built using agentic coding with Claude, Gemini, and DeepSeek agents.
