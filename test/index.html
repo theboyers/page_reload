@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!--
+    Keep this page cacheable so the browser can actually serve it from cache
+    when bypassCache is OFF. Without this, the browser may always revalidate.
+  -->
+  <meta http-equiv="Cache-Control" content="max-age=3600">
+  <title>Cache Bypass Test — Page Reload</title>
+  <style>
+    :root {
+      --bg:         #111827;
+      --surface:    #1f2937;
+      --border:     rgba(255,255,255,0.07);
+      --accent:     #3b82f6;
+      --green:      #22c55e;
+      --amber:      #f59e0b;
+      --danger:     #ef4444;
+      --text:       #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius:     8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      gap: 20px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+
+    /* ── Result banner ── */
+    .result {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .result.revalidate {
+      background: rgba(59,130,246,0.12);
+      border-color: rgba(59,130,246,0.35);
+      color: var(--accent);
+    }
+
+    .result.network {
+      background: rgba(34,197,94,0.12);
+      border-color: rgba(34,197,94,0.35);
+      color: var(--green);
+    }
+
+    .result.cache {
+      background: rgba(245,158,11,0.12);
+      border-color: rgba(245,158,11,0.35);
+      color: var(--amber);
+    }
+
+    .result.unknown {
+      background: rgba(148,163,184,0.1);
+      border-color: rgba(148,163,184,0.2);
+      color: var(--text-muted);
+    }
+
+    .result-icon {
+      font-size: 22px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* ── Stat rows ── */
+    .stats {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 12px;
+      color: var(--text);
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .stat-value.accent  { color: var(--accent); }
+    .stat-value.green   { color: var(--green); }
+    .stat-value.amber   { color: var(--amber); }
+    .stat-value.muted   { color: var(--text-muted); }
+
+    /* ── Warning banner ── */
+    .warning {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 13px;
+      color: #fca5a5;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .warning strong {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .warning code {
+      background: rgba(0,0,0,0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      color: #f1f5f9;
+    }
+
+    /* ── Instructions ── */
+    .instructions ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .instructions li strong {
+      color: var(--text);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tag.on  { background: rgba(34,197,94,0.18);  color: var(--green); }
+    .tag.off { background: rgba(245,158,11,0.18); color: var(--amber); }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── History log ── */
+    #log {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+
+    .log-entry .load-num { color: var(--text-muted); width: 20px; flex-shrink: 0; }
+    .log-entry .log-time { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; flex: 1; }
+    .log-entry .log-result { font-weight: 600; }
+    .log-entry .log-result.network { color: var(--green); }
+    .log-entry .log-result.revalidate { color: var(--accent); }
+    .log-entry .log-result.unknown { color: var(--text-muted); }
+    .log-entry .log-bytes { color: var(--text-muted); font-family: monospace; }
+
+    .log-empty {
+      color: var(--text-muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    button.clear-btn {
+      align-self: flex-start;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-family: inherit;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    button.clear-btn:hover {
+      border-color: rgba(255,255,255,0.2);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Cache Bypass <span>Test</span></h1>
+  <p class="subtitle">Use this page with the Page Reload extension to verify bypass cache is working.</p>
+
+  <!-- File:// protocol warning -->
+  <div class="warning" id="protocol-warning">
+    <div><strong>⚠ Served over file://</strong> — cache detection requires HTTP.</div>
+    <div>Spin up a local server and open this page from <code>http://localhost</code>:</div>
+    <div><code>python -m http.server 8080</code> &nbsp;→&nbsp; open <code>http://localhost:8080/test/</code></div>
+    <div>— or — &nbsp;<code>npx serve .</code> &nbsp;→&nbsp; open the URL it prints</div>
+  </div>
+
+  <!-- Current load result -->
+  <div class="card">
+    <div class="card-title">This Load</div>
+
+    <div class="result unknown" id="result-banner">
+      <span class="result-icon" id="result-icon">⏳</span>
+      <span id="result-text">Checking…</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">Load time</span>
+        <span class="stat-value accent" id="stat-time">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Transferred (transferSize)</span>
+        <span class="stat-value" id="stat-transfer">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Decoded body size</span>
+        <span class="stat-value" id="stat-body">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Server probe</span>
+        <span class="stat-value muted" id="stat-server">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Response status</span>
+        <span class="stat-value" id="stat-status">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Delivery type</span>
+        <span class="stat-value" id="stat-delivery">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Navigation type</span>
+        <span class="stat-value" id="stat-navtype">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Session reload #</span>
+        <span class="stat-value accent" id="stat-count">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reload history -->
+  <div class="card">
+    <div class="card-title">Reload History (this session)</div>
+    <div id="log"><div class="log-empty">No reloads recorded yet.</div></div>
+    <button class="clear-btn" id="clear-btn">Clear history</button>
+  </div>
+
+  <!-- Raw timing dump (collapsed) -->
+  <details style="width:100%;max-width:520px">
+    <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px 0;user-select:none">Raw timing entry</summary>
+    <div class="card" style="margin-top:6px">
+      <pre id="raw-dump" style="font-size:11px;font-family:'SF Mono','Fira Code',Consolas,monospace;color:var(--text-muted);white-space:pre-wrap;word-break:break-all;margin:0">—</pre>
+    </div>
+  </details>
+
+  <!-- Instructions -->
+  <div class="card instructions">
+    <div class="card-title">How to test</div>
+    <ol>
+      <li>Spin up a local server with proper cache headers:<br>
+        <code style="font-size:12px;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px">python test/serve.py</code> &nbsp;→&nbsp; open <code style="font-size:12px;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px">http://localhost:8080/test/</code></li>
+      <li>Click the Page Reload extension icon on this tab</li>
+      <li>Set an interval, toggle <strong>Bypass cache</strong> <span class="tag off">OFF</span>, click <strong>Start</strong></li>
+      <li>After the first reload the history should show <span style="color:#22c55e;font-weight:600">FROM DISK CACHE</span> — 0 bytes transferred<br>
+        <em style="color:var(--text-muted);font-size:12px">(with plain <code style="font-size:11px">python -m http.server</code> you'll see <span style="color:var(--accent);font-weight:600">304 REVALIDATED</span> — still served from local cache, just with a small header round-trip)</em></li>
+      <li>Stop, enable <strong>Bypass cache</strong> <span class="tag on">ON</span>, click <strong>Start</strong></li>
+      <li>History rows should now show <span style="color:#22c55e;font-weight:600">FROM NETWORK</span> with the full file size</li>
+    </ol>
+  </div>
+
+  <script>
+    'use strict';
+
+    const LOG_KEY = 'pageReloadTestLog';
+
+    // ── Gather performance data ──────────────────────────────────────────────
+    function getNavEntry() {
+      const entries = performance.getEntriesByType('navigation');
+      return entries.length > 0 ? entries[0] : null;
+    }
+
+    function classifyLoad(entry) {
+      if (!entry) return { kind: 'unknown', label: 'UNKNOWN' };
+
+      // responseStatus is the most direct signal (Chrome 109+, Firefox 129+).
+      // 304 = conditional GET — content came from cache, only headers were transferred.
+      // 200 = full response — either from network or directly from disk cache.
+      if (typeof entry.responseStatus === 'number' && entry.responseStatus > 0) {
+        if (entry.responseStatus === 304) {
+          return { kind: 'revalidate', label: '304 REVALIDATED' };
+        }
+        if (entry.responseStatus === 200) {
+          if (entry.deliveryType === 'cache' || (entry.transferSize === 0 && entry.decodedBodySize > 0)) {
+            return { kind: 'cache', label: 'FROM DISK CACHE' };
+          }
+          return { kind: 'network', label: 'FROM NETWORK' };
+        }
+      }
+
+      // Fallback for older browsers without responseStatus.
+      if (entry.deliveryType === 'cache') {
+        return { kind: 'cache', label: 'FROM DISK CACHE' };
+      }
+      if (entry.transferSize === 0 && entry.decodedBodySize > 0) {
+        return { kind: 'cache', label: 'FROM DISK CACHE' };
+      }
+      if (entry.transferSize > 0 && entry.decodedBodySize > 0 &&
+          entry.transferSize < entry.decodedBodySize * 0.5) {
+        return { kind: 'revalidate', label: '304 REVALIDATED' };
+      }
+      if (entry.transferSize > 0) {
+        return { kind: 'network', label: 'FROM NETWORK' };
+      }
+      return { kind: 'unknown', label: 'UNKNOWN' };
+    }
+
+    function formatBytes(n) {
+      if (n == null) return '—';
+      if (n === 0) return '0 B';
+      if (n < 1024) return `${n} B`;
+      return `${(n / 1024).toFixed(1)} KB`;
+    }
+
+    // ── Session log ─────────────────────────────────────────────────────────
+    function loadLog() {
+      try { return JSON.parse(sessionStorage.getItem(LOG_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveLog(log) {
+      sessionStorage.setItem(LOG_KEY, JSON.stringify(log));
+    }
+
+    function renderLog(log) {
+      const container = document.getElementById('log');
+      if (log.length === 0) {
+        container.innerHTML = '<div class="log-empty">No reloads recorded yet.</div>';
+        return;
+      }
+      container.innerHTML = [...log].reverse().map((entry, i) => `
+        <div class="log-entry">
+          <span class="load-num">#${log.length - i}</span>
+          <span class="log-time">${entry.time}</span>
+          <span class="log-result ${entry.kind}">${entry.label}</span>
+          <span class="log-bytes">${entry.transferred}</span>
+        </div>
+      `).join('');
+    }
+
+    // ── Server probe ─────────────────────────────────────────────────────────
+    // serve.py tracks whether it sent a 200 or 304 for the test page and
+    // exposes it via /test/reload-status (no-cache). This is the only
+    // reliable cross-browser method — Firefox reconstitutes 304s as 200 in JS.
+    async function fetchServerStats() {
+      try {
+        const resp = await fetch('/test/reload-status', { cache: 'no-store' });
+        if (!resp.ok) return null;
+        return await resp.json();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // ── Main ────────────────────────────────────────────────────────────────
+    window.addEventListener('load', () => { run().catch(console.error); });
+
+    async function run() {
+      const isFile = location.protocol === 'file:';
+      if (isFile) {
+        document.getElementById('protocol-warning').style.display = 'flex';
+      }
+
+      const entry = getNavEntry();
+      // Fetch server-side verdict first (reliable in all browsers)
+      const serverStats = await fetchServerStats();
+
+      let kind, label;
+      if (serverStats !== null && serverStats.last_status !== null) {
+        // Server probe: definitive, bypasses all Performance API browser differences
+        if (serverStats.last_status === 304) {
+          kind = 'revalidate'; label = '304 REVALIDATED';
+        } else {
+          kind = 'network'; label = 'FROM NETWORK';
+        }
+      } else {
+        // Fallback to Performance API when not using serve.py
+        ({ kind, label } = isFile ? { kind: 'unknown', label: 'UNKNOWN' } : classifyLoad(entry));
+      }
+
+      // Update result banner
+      const banner = document.getElementById('result-banner');
+      const icon   = document.getElementById('result-icon');
+      const text   = document.getElementById('result-text');
+
+      banner.className = `result ${kind}`;
+      if (kind === 'network') {
+        icon.textContent = '✅';
+        text.textContent = 'FROM NETWORK — bypass cache is ON, full fresh fetch';
+      } else if (kind === 'revalidate') {
+        icon.textContent = '🔄';
+        text.textContent = '304 REVALIDATED — bypass cache is OFF, content from local cache (serve.py needed for true disk cache hit)';
+      } else if (kind === 'cache') {
+        icon.textContent = '⚡';
+        text.textContent = 'FROM DISK CACHE — bypass cache is OFF, zero bytes over the wire';
+      } else {
+        icon.textContent = '❓';
+        text.textContent = isFile
+          ? 'Cannot detect — open over HTTP'
+          : 'Unknown — no navigation timing entry';
+      }
+
+      // Stats
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 });
+
+      document.getElementById('stat-time').textContent = timeStr;
+
+      if (entry) {
+        const txEl = document.getElementById('stat-transfer');
+        txEl.textContent = `${formatBytes(entry.transferSize)} (${entry.transferSize})`;
+        txEl.className = 'stat-value ' + (kind === 'network' ? 'green' : kind === 'cache' ? 'amber' : 'muted');
+
+        const bodyEl = document.getElementById('stat-body');
+        bodyEl.textContent = `${formatBytes(entry.decodedBodySize)} (${entry.decodedBodySize})`;
+
+        document.getElementById('stat-navtype').textContent = entry.type || '—';
+
+        const statusEl = document.getElementById('stat-status');
+        statusEl.textContent = typeof entry.responseStatus === 'number' && entry.responseStatus > 0
+          ? entry.responseStatus
+          : 'not supported';
+
+        const deliveryEl = document.getElementById('stat-delivery');
+        deliveryEl.textContent = typeof entry.deliveryType === 'string'
+          ? (entry.deliveryType === '' ? '(empty string — network)' : entry.deliveryType)
+          : 'not supported';
+
+        // Raw dump — collapsed by default, useful for debugging
+        const keys = [
+          'type', 'responseStatus', 'deliveryType',
+          'transferSize', 'encodedBodySize', 'decodedBodySize',
+          'duration', 'startTime', 'responseStart', 'responseEnd',
+        ];
+        const raw = {};
+        for (const k of keys) {
+          raw[k] = entry[k] !== undefined ? entry[k] : '(not present)';
+        }
+        document.getElementById('raw-dump').textContent = JSON.stringify(raw, null, 2);
+      }
+
+      // Server probe stats
+      const serverEl = document.getElementById('stat-server');
+      if (serverStats !== null) {
+        const status = serverStats.last_status;
+        serverEl.textContent = status === 304 ? '304 — cache working'
+                             : status === 200 ? `200 — full fetch (total: ${serverStats.full_fetches})`
+                             : 'waiting for first reload';
+        serverEl.className = 'stat-value ' + (status === 304 ? 'accent' : status === 200 ? 'green' : 'muted');
+      } else {
+        serverEl.textContent = 'not available — use serve.py';
+        serverEl.className = 'stat-value muted';
+      }
+
+      // Session reload counter
+      const log = loadLog();
+      const count = log.length + 1;
+      document.getElementById('stat-count').textContent = `${count}`;
+
+      log.push({
+        time: timeStr,
+        kind,
+        label,
+        transferred: entry ? formatBytes(entry.transferSize) : '—',
+      });
+      saveLog(log);
+      renderLog(log);
+
+      // Clear button
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        sessionStorage.removeItem(LOG_KEY);
+        renderLog([]);
+      });
+    }
+  </script>
+</body>
+</html>

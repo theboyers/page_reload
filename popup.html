@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none';">
+  <meta name="color-scheme" content="light dark">
+  <script src="theme-init.js"></script>
+  <title>Page Reload</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div class="title">
+        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+          <path d="M8 16H3v5"/>
+        </svg>
+        Page Reload
+      </div>
+      <span class="badge" id="status-badge">Inactive</span>
+    </header>
+
+    <div class="tab-url" id="tab-url" title="">—</div>
+    <div class="restricted-notice hidden" id="restricted-notice">
+      <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>Cannot reload browser internal pages</span>
+    </div>
+
+    <section class="section">
+      <span class="section-label">Reload every</span>
+      <div class="interval-grid" id="interval-grid">
+        <button class="interval-btn" data-value="60">1m</button>
+        <button class="interval-btn selected" data-value="120">2m</button>
+        <button class="interval-btn" data-value="300">5m</button>
+        <button class="interval-btn" data-value="600">10m</button>
+        <button class="interval-btn" data-value="900">15m</button>
+        <button class="interval-btn" data-value="1800">30m</button>
+        <button class="interval-btn" data-value="3600">1h</button>
+        <button class="interval-btn" data-value="custom">...</button>
+      </div>
+      <div class="custom-interval-row hidden" id="custom-interval-row">
+        <input type="number" id="custom-interval-value" class="custom-interval-input" min="1" max="1440" value="3" aria-label="Custom interval value">
+        <select id="custom-interval-unit" class="custom-interval-unit" aria-label="Unit">
+          <option value="1">sec</option>
+          <option value="60" selected>min</option>
+          <option value="3600">hr</option>
+        </select>
+      </div>
+      <span class="custom-interval-error" id="custom-interval-error">Minimum interval is 1 minute (60 seconds)</span>
+    </section>
+
+    <section class="section">
+      <label class="toggle-row" id="bypass-cache-row" for="bypass-cache">
+        <div class="toggle-info">
+          <span class="toggle-title">Bypass cache</span>
+          <span class="toggle-desc">Force fresh resources on each reload</span>
+        </div>
+        <div class="toggle">
+          <input type="checkbox" id="bypass-cache">
+          <span class="slider"></span>
+        </div>
+      </label>
+    </section>
+
+    <section class="section">
+      <label class="toggle-row" id="lock-url-row" for="lock-url">
+        <div class="toggle-info">
+          <span class="toggle-title">Lock to URL</span>
+          <span class="toggle-desc">Cancel reload if tab navigates away</span>
+        </div>
+        <div class="toggle">
+          <input type="checkbox" id="lock-url" checked>
+          <span class="slider"></span>
+        </div>
+      </label>
+    </section>
+
+    <section class="section">
+      <label class="toggle-row" id="jitter-row" for="jitter">
+        <div class="toggle-info">
+          <span class="toggle-title">Random jitter</span>
+          <span class="toggle-desc">Vary interval by &plusmn;15% each cycle</span>
+        </div>
+        <div class="toggle">
+          <input type="checkbox" id="jitter">
+          <span class="slider"></span>
+        </div>
+      </label>
+    </section>
+
+    <section class="section">
+      <div class="toggle-row" id="limit-row">
+        <div class="toggle-info">
+          <span class="toggle-title">Stop after</span>
+          <span class="toggle-desc" id="limit-desc">Unlimited reloads</span>
+        </div>
+        <div class="limit-control">
+          <input type="number" id="limit-count" class="limit-input hidden" min="1" max="999" value="10" aria-label="Number of reloads">
+          <label class="toggle" for="limit-toggle">
+            <input type="checkbox" id="limit-toggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="toggle-row" id="window-row">
+        <div class="toggle-info">
+          <span class="toggle-title">Active hours</span>
+          <span class="toggle-desc" id="window-desc">All day</span>
+        </div>
+        <label class="toggle" for="window-toggle">
+          <input type="checkbox" id="window-toggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="time-window-row hidden" id="time-window-row">
+        <input type="time" id="window-start" class="time-input" value="09:00" aria-label="Start time">
+        <span class="time-separator">–</span>
+        <input type="time" id="window-end" class="time-input" value="17:00" aria-label="End time">
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="theme-row">
+        <div class="toggle-info">
+          <span class="toggle-title">Theme</span>
+          <span class="toggle-desc" id="theme-desc">Follows browser (Dark)</span>
+        </div>
+        <div class="segmented-control" id="theme-control" role="group" aria-label="Theme">
+          <button type="button" class="segment-btn selected" data-theme="auto" aria-pressed="true">Auto</button>
+          <button type="button" class="segment-btn" data-theme="light" aria-pressed="false">Light</button>
+          <button type="button" class="segment-btn" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="countdown hidden" id="countdown">
+      <div id="countdown-label"><span id="countdown-prefix">Next reload in </span><span id="countdown-value">—</span><span id="countdown-suffix"></span></div>
+      <div class="reload-progress hidden" id="reload-progress"><span id="reload-count-current">0</span> of <span id="reload-count-max">10</span> reloads done</div>
+    </div>
+
+    <div class="btn-group">
+      <button class="action-btn" id="action-btn">Start</button>
+      <button class="action-btn stop hidden" id="stop-btn">Stop</button>
+    </div>
+
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
